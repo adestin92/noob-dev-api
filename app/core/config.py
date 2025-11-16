@@ -11,12 +11,9 @@ load_dotenv(dotenv_path)  # ✅ ensures Python loads the correct .env
 class Settings:
     PROJECT_NAME: str = "NoobDev Platform"
     DATABASE_URL: str = os.getenv("DATABASE_URL")
+    DEV_DATABASE_URL: str = os.getenv("DEV_DATABASE_URL", "sqlite:///./test.db")
     SUPABASE_URL: str = os.getenv("SUPABASE_URL")
     SUPABASE_KEY: str = os.getenv("SUPABASE_KEY")
 
 settings = Settings()
 
-# Debug prints to verify
-print("DATABASE_URL:", settings.DATABASE_URL)
-print("SUPABASE_URL:", settings.SUPABASE_URL)
-print("SUPABASE_KEY:", settings.SUPABASE_KEY[:8], "...")

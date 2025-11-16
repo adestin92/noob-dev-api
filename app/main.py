@@ -1,12 +1,24 @@
 from fastapi import FastAPI
+from contextlib import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
-from sqlmodel import SQLModel, create_engine
+from sqlmodel import SQLModel
 import os
-from app.routes import users
+from app.routes import users, problems
 from app.core.config import settings  # import settings from config
+from app.database import engine
+print("Database URL in use:", engine.url)  # Debug line to show which DB is being used
+from app import models as _models  # ensure models are imported so SQLModel metadata is populated
 
-app = FastAPI(title=settings.PROJECT_NAME)
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup: ensure DB tables exist
+    SQLModel.metadata.create_all(engine)
+    yield
+
+
+app = FastAPI(title=settings.PROJECT_NAME, lifespan=lifespan)
 app.include_router(users.router)
+app.include_router(problems.router)
 
 # Allow frontend to access the api
 origins = [
@@ -23,12 +35,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Database engine
-engine = create_engine(settings.DATABASE_URL or "sqlite:///./test.db", echo=True)
-
-@app.on_event("startup")
-def on_startup():
-    SQLModel.metadata.create_all(engine)
+# Database engine: creation handled in lifespan
 
 @app.get("/")
 def root():
