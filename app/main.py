@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import SQLModel
 import os
-from app.routes import users, problems
+from app.routes import users, problems, dashboard, lessons
 from app.core.config import settings  # import settings from config
 from app.database import engine
 print("Database URL in use:", engine.url)  # Debug line to show which DB is being used
@@ -19,6 +19,8 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title=settings.PROJECT_NAME, lifespan=lifespan)
 app.include_router(users.router)
 app.include_router(problems.router)
+app.include_router(dashboard.router)
+app.include_router(lessons.router)
 
 # Allow frontend to access the api
 origins = [

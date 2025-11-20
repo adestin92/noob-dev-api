@@ -14,6 +14,7 @@ class Settings:
     DEV_DATABASE_URL: str = os.getenv("DEV_DATABASE_URL", "sqlite:///./test.db")
     SUPABASE_URL: str = os.getenv("SUPABASE_URL")
     SUPABASE_KEY: str = os.getenv("SUPABASE_KEY")
+    ADMIN_EMAILS: list[str] = os.getenv("ADMIN_EMAILS", "").split(",")
 
 settings = Settings()
 

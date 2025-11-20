@@ -15,3 +15,9 @@ def get_current_user(authorization: str = Header(...)):
         return user.user
     except Exception:
         raise HTTPException(status_code=401, detail="Authentication failed")
+
+def require_admin(user = Depends(get_current_user)):
+    """Require admin role for protected endpoints"""
+    if user.email not in settings.ADMIN_EMAILS:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return user

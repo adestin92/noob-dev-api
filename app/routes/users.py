@@ -43,3 +43,13 @@ def get_profile(user=Depends(get_current_user)):
         "email": user.email,
         "created_at": user.created_at
     }
+
+
+@router.get("/me")
+def get_current_user_info(user=Depends(get_current_user)):
+    """Get current user info including admin status"""
+    return {
+        "id": user.id,
+        "email": user.email,
+        "is_admin": user.email in settings.ADMIN_EMAILS
+    }
