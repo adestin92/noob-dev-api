@@ -16,5 +16,9 @@ class Settings:
     SUPABASE_KEY: str = os.getenv("SUPABASE_KEY")
     ADMIN_EMAILS: list[str] = os.getenv("ADMIN_EMAILS", "").split(",")
 
+# print each settings for debugging
+print(f"ADMIN_EMAILS: {Settings.ADMIN_EMAILS}")
+
+
 settings = Settings()
 
