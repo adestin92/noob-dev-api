@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session, select
 from typing import List, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 from app.models import Lesson
 from app.schemas.lesson_schema import LessonRead, LessonCreate, LessonUpdate, LessonList
 from app.database import get_session
@@ -84,7 +84,7 @@ def update_lesson(
         setattr(lesson, key, value)
     
     # Manually update timestamp
-    setattr(lesson, 'updated_at', datetime.utcnow())
+    setattr(lesson, 'updated_at', datetime.now(timezone.utc))
     session.add(lesson)
     session.commit()
     session.refresh(lesson)

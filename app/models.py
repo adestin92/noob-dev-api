@@ -1,5 +1,5 @@
 from typing import Optional, Dict, List
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlmodel import SQLModel, Field
 from sqlalchemy import Column, JSON
 
@@ -16,8 +16,8 @@ class Lesson(SQLModel, table=True):
     content: Dict = Field(sa_column=Column(JSON))
     # Related problem IDs for practice
     related_problems: Optional[List[int]] = Field(default=None, sa_column=Column(JSON))
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 class Problem(SQLModel, table=True):
@@ -38,8 +38,8 @@ class Problem(SQLModel, table=True):
     language: str = Field(default="python")
     # code example template displayed in Monaco editor (optional)
     code_example: Optional[str] = Field(default=None)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 class UserSubmission(SQLModel, table=True):
@@ -49,7 +49,7 @@ class UserSubmission(SQLModel, table=True):
     problem_id: int = Field(foreign_key="problem.id")
     submitted_answer: str
     is_correct: bool
-    attempted_at: datetime = Field(default_factory=datetime.utcnow)
+    attempted_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     time_spent_seconds: Optional[int] = None
 
 
@@ -60,6 +60,6 @@ class UserProgress(SQLModel, table=True):
     problems_attempted: int = Field(default=0)
     problems_solved: int = Field(default=0)
     total_submissions: int = Field(default=0)
-    last_activity: datetime = Field(default_factory=datetime.utcnow)
+    last_activity: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     streak_days: int = Field(default=0)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

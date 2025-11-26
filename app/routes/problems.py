@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Depends
 from sqlmodel import select
 from typing import List
-from datetime import datetime
+from datetime import datetime, date, timedelta, timezone
 
 from app.database import get_session
 from app.models import Problem, UserSubmission, UserProgress
@@ -75,7 +75,7 @@ def validate_answer(
         problem_id=problem_id,
         submitted_answer=req.answer,
         is_correct=correct,
-        attempted_at=datetime.utcnow(),
+        attempted_at=datetime.now(timezone.utc),
         time_spent_seconds=req.time_spent_seconds
     )
     session.add(submission)
@@ -91,9 +91,12 @@ def validate_answer(
             problems_attempted=0,
             problems_solved=0,
             total_submissions=0,
-            streak_days=0
+            streak_days=1  # First activity = 1 day streak
         )
         session.add(progress)
+    else:
+        # Calculate streak based on consecutive days of activity
+        progress.streak_days = calculate_streak(req.user_id, session)
     
     if is_first_attempt:
         progress.problems_attempted += 1
@@ -102,7 +105,7 @@ def validate_answer(
         progress.problems_solved += 1
     
     progress.total_submissions += 1
-    progress.last_activity = datetime.utcnow()
+    progress.last_activity = datetime.now(timezone.utc)
     
     session.commit()
     
@@ -128,7 +131,7 @@ def update_problem(
         setattr(problem, key, value)
     
     # Manually update timestamp
-    setattr(problem, 'updated_at', datetime.utcnow())
+    setattr(problem, 'updated_at', datetime.now(timezone.utc))
     session.add(problem)
     session.commit()
     session.refresh(problem)
@@ -149,3 +152,45 @@ def delete_problem(
     session.delete(problem)
     session.commit()
     return {"message": "Problem deleted successfully"}
+
+
+def calculate_streak(user_id: str, session: Session) -> int:
+    """Calculate consecutive days streak for a user"""
+    # Get all unique activity dates for this user (newest first)
+    submissions = session.exec(
+        select(UserSubmission)
+        .where(UserSubmission.user_id == user_id)
+        .order_by(UserSubmission.attempted_at.desc())
+    ).all()
+    
+    if not submissions:
+        return 0
+    
+    # Extract unique dates (convert datetime to date)
+    activity_dates = sorted(set(
+        sub.attempted_at.date() for sub in submissions
+    ), reverse=True)
+    
+    if not activity_dates:
+        return 0
+    
+    # Check if user was active today or yesterday
+    today = date.today()
+    yesterday = today - timedelta(days=1)
+    
+    # If last activity was more than 1 day ago, streak is broken
+    if activity_dates[0] not in [today, yesterday]:
+        return 0
+    
+    # Count consecutive days
+    streak = 1
+    expected_date = activity_dates[0] - timedelta(days=1)
+    
+    for activity_date in activity_dates[1:]:
+        if activity_date == expected_date:
+            streak += 1
+            expected_date -= timedelta(days=1)
+        else:
+            break  # Streak broken
+    
+    return streak
