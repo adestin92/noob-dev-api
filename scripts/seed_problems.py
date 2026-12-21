@@ -10,57 +10,57 @@ from sqlmodel import Session, SQLModel, select
 from app.database import engine
 from app.models import Problem
 
-
 def seed():
     print("Creating tables (if needed) and seeding problems...")
     print("Using DB:", engine.url)
     SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
-        existing = session.exec(select(Problem)).all()
-        if existing and len(existing) > 0:
-            print("Problems already seeded — skipping.")
-            return
+        existing_titles = {p.title for p in session.exec(select(Problem)).all()}
+
 
         problems = [
-            # MCQ example
             Problem(
-                title="1+1",
-                description="Choose the correct answer",
-                type="mcq",
-                options={"choices": ["1", "2", "3"]},
-                correct_answer="2",
-                category="math",
-                difficulty="easy",
+                title="Check Instance Type",
+                description="Write a one-liner using isinstance() to check if variable x is an integer.",
+                type="Code",
+                category="types",
+                difficulty="medium",
                 language="python",
-                starter_code=None,
-            ),
-            # Short answer examples
-            Problem(
-                title="Reverse 'abc'",
-                description="Reverse the string 'abc'",
-                type="short",
-                correct_answer="cba",
-                category="strings",
-                difficulty="easy",
-                language="python",
-                starter_code="def reverse_string(s):\n    # Your code here\n    pass",
+                code_example ="def check_type_int(x):\n  # Your code here",
+                correct_answer=None,
+                options=None,
+                test_cases=[
+                    {"args": [2], "expected": "True"},
+                    {"args": [10], "expected": "True"},
+                    {"args": ["string"], "expected": "False"},
+                ]
             ),
             Problem(
-                title="Capitalize 'hello'",
-                description="Capitalize the word 'hello'",
-                type="short",
-                correct_answer="Hello",
-                category="strings",
-                difficulty="easy",
+                title="List Comprehension for Squares",
+                description="Write a list comprehension that generates a list of squares (x**2) of even numbers from 0 to n-1. For example, if n=5, the result should be [0, 4, 16].",
+                type="Code",
+                category="loops",
+                difficulty="medium",
                 language="python",
-                starter_code="def capitalize(s):\n    # Your code here\n    pass",
+                code_example ="def even_squares(n):\n  # Your code here",
+                correct_answer=None,
+                options=None,
+                test_cases=[
+                    {"args": [5], "expected": "[0, 4, 16]"},
+                    {"args": [10], "expected": "[0, 4, 16, 36, 64]"},
+                    {"args": [3], "expected": "[0, 4]"},
+                                            
+                ]
             ),
         ]
-        for p in problems:
-            session.add(p)
-        session.commit()
-        print(f"Seeded {len(problems)} problems")
 
+        added = 0
+        for p in problems:
+            if p.title not in existing_titles:
+                session.add(p)
+                added += 1
+        session.commit()
+        print(f"Seeded {added} new problems.")
 
 if __name__ == "__main__":
     seed()

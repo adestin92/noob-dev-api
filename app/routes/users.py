@@ -19,7 +19,12 @@ def register(user: UserAuth):
         resp = supabase.auth.sign_up({"email": user.email, "password": user.password})
         if resp.user is None:
             raise HTTPException(status_code=400, detail="Registration failed")
-        return {"message": "User registered", "email": user.email}
+        needs_confirmation = resp.session is None
+        return {
+            "message": "Check your email to confirm your account" if needs_confirmation else "User registered",
+            "email": user.email,
+            "needs_confirmation": needs_confirmation,
+        }
     except AuthApiError as e:
         raise HTTPException(status_code=400, detail=f"Supabase error: {e}")
 
@@ -32,6 +37,11 @@ def login(user: UserAuth):
             raise HTTPException(status_code=401, detail="Invalid credentials")
         return {"message": "Login successful", "token": resp.session.access_token}
     except AuthApiError as e:
+        if getattr(e, "code", None) == "email_not_confirmed":
+            raise HTTPException(
+                status_code=403,
+                detail="Please confirm your email before logging in. Check your inbox for the confirmation link.",
+            )
         raise HTTPException(status_code=400, detail=f"Supabase error: {e}")
 
 

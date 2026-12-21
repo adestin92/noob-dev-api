@@ -1,3 +1,4 @@
+from app.routes.sandbox import execute_code, CodeExecutionRequest
 from fastapi import APIRouter, HTTPException, Depends
 from sqlmodel import select
 from typing import List
@@ -12,6 +13,76 @@ from app.dependencies.auth import require_admin
 from sqlmodel import Session
 
 router = APIRouter(prefix="/problems", tags=["Problems"])
+
+# ...existing route definitions...
+
+@router.post("/{problem_id}/submit_code")
+def submit_code(problem_id: int, req: CodeExecutionRequest, session: Session = Depends(get_session)):
+    problem = session.get(Problem, problem_id)
+    if not problem:
+        raise HTTPException(status_code=404, detail="Problem not found")
+    if not problem.test_cases:
+        raise HTTPException(status_code=400, detail="No test cases defined for this problem")
+
+    # Function-based validation
+    import sys
+    import traceback
+    import types
+    results = []
+    all_passed = True
+    function_name = None
+    # Try to extract function name from code (assume 'def <name>(' is present)
+    import re
+    match = re.search(r'def\s+(\w+)\s*\(', req.code)
+    if match:
+        function_name = match.group(1)
+    else:
+        return {"results": [], "all_passed": False, "error": "No function definition found in code."}
+
+    # Prepare a module to exec user code
+    user_module = types.ModuleType("user_code")
+    try:
+        exec(req.code, user_module.__dict__)
+    except Exception as e:
+        tb = traceback.format_exc()
+        return {"results": [], "all_passed": False, "error": f"Code failed to compile: {str(e)}\n{tb}"}
+
+    user_func = getattr(user_module, function_name, None)
+    if not callable(user_func):
+        return {"results": [], "all_passed": False, "error": f"Function '{function_name}' not found or not callable."}
+
+    for case in problem.test_cases:
+        args = case.get("args", [])
+        expected = case.get("expected")
+        try:
+            result = user_func(*args)
+            # Parse expected if it's a string representation of a Python literal
+            import ast
+            if isinstance(expected, str):
+                try:
+                    expected_parsed = ast.literal_eval(expected)
+                except (ValueError, SyntaxError):
+                    expected_parsed = expected
+            else:
+                expected_parsed = expected
+            
+            passed = result == expected_parsed
+            error = None
+        except Exception as e:
+            result = None
+            passed = False
+            error = str(e)
+            all_passed = False
+        if not passed:
+            all_passed = False
+        results.append({
+            "args": args,
+            "expected": expected,
+            "output": result,
+            "error": error,
+            "passed": passed
+        })
+    return {"results": results, "all_passed": all_passed}
 
 
 @router.get("", response_model=List[ProblemRead])

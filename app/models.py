@@ -38,6 +38,9 @@ class Problem(SQLModel, table=True):
     language: str = Field(default="python")
     # code example template displayed in Monaco editor (optional)
     code_example: Optional[str] = Field(default=None)
+    # List of test cases for code problems: [{"args": [2, 3], "expected": 5}, ...]
+    # For function-based problems, each test case should provide arguments and expected output.
+    test_cases: Optional[list] = Field(default=None, sa_column=Column(JSON))
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
